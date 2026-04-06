@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misión Quirófano - Seguridad Clínica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-teal-100 min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl p-8 text-center fade-in">
+        
+        <div id="start-screen">
+            <div class="text-8xl mb-6">😷</div>
+            <h1 class="text-3xl font-extrabold text-teal-800 mb-4">Misión Quirófano</h1>
+            <p class="text-lg text-gray-600 mb-8 italic">"¡Hola! Soy la Enfermera Play. ¿Me ayudas a preparar el pabellón?"</p>
+            
+            <div class="max-w-xs mx-auto">
+                <input type="text" id="player-name" placeholder="Escribe tu nombre" class="w-full px-4 py-3 border-2 border-teal-200 rounded-lg focus:outline-none focus:border-teal-500 mb-4 transition-all">
+                <button onclick="startGame()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-6 rounded-xl transition-all transform hover:scale-105 active:scale-95 shadow-lg">
+                    Entrar a Pabellón
+                </button>
+            </div>
+        </div>
+
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-6 border-b border-gray-100 pb-4">
+                <div class="text-left">
+                    <p class="text-sm text-gray-500 uppercase tracking-widest">Puntaje</p>
+                    <p id="score-display" class="text-2xl font-bold text-teal-600">100</p>
+                </div>
+                <div id="player-emoji" class="text-5xl transition-all duration-300">😊</div>
+                <div class="text-right">
+                    <p class="text-sm text-gray-500 uppercase tracking-widest">Progreso</p>
+                    <p id="progress-display" class="text-2xl font-bold text-gray-700">1/10</p>
+                </div>
+            </div>
+
+            <div id="question-container" class="mb-8">
+                <h2 id="question-text" class="text-xl font-semibold text-gray-800 leading-tight min-h-[60px]">Cargando pregunta...</h2>
+            </div>
+
+            <div id="options-container" class="grid grid-cols-1 gap-3">
+                </div>
+        </div>
+
+        <div id="end-screen" class="hidden">
+            <div id="final-emoji" class="text-8xl mb-4">🎉</div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">¡Cirugía Segura Exitosa!</h2>
+            <p id="final-message" class="text-lg text-gray-600 mb-6 font-medium"></p>
+            
+            <div class="bg-gray-50 rounded-xl p-6 mb-8">
+                <h3 class="text-teal-800 font-bold uppercase text-sm tracking-widest mb-4">Ranking de Instrumentistas</h3>
+                <ul id="ranking-list" class="space-y-2 text-left">
+                    </ul>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button onclick="restartGame()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md">
+                    Volver a operar
+                </button>
+                <button onclick="exitGame()" class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md">
+                    Salir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "¿Cuál es el momento correcto para realizar la Pausa de Seguridad (Time-out)?", a: ["Antes de la incisión cutánea", "Al terminar la cirugía", "En la oficina de enfermería"], c: 0 },
+            { q: "¿Qué técnica de lavado de manos es obligatoria antes de entrar a pabellón?", a: ["Lavado social", "Lavado quirúrgico clínico", "Solo alcohol gel"], c: 1 },
+            { q: "Si se rompe la estanqueidad de un sobre estéril, usted debe:", a: ["Usarlo igual con cuidado", "Descartarlo y pedir uno nuevo", "Limpiarlo con alcohol"], c: 1 },
+            { q: "¿Quién es el responsable de verificar la identidad del paciente?", a: ["Solo el cirujano", "Solo el anestesista", "Todo el equipo quirúrgico"], c: 2 },
+            { q: "El recuento de gasas y compresas debe realizarse:", a: ["Solo al final", "Antes, durante y antes del cierre", "No es necesario si hay pocas"], c: 1 },
+            { q: "¿Qué elemento NO es parte del equipo de protección personal estéril?", a: ["Mascarilla", "Bata quirúrgica", "Reloj de pulsera"], c: 2 },
+            { q: "La zona estéril de una bata quirúrgica se considera solo:", a: ["De hombros a pies", "De cintura a nivel axilar y mangas", "Toda la parte delantera"], c: 1 },
+            { q: "¿Qué se debe confirmar en la lista de verificación antes de la inducción anestésica?", a: ["Pulso y presión", "Identidad, sitio y procedimiento", "Nombre de los familiares"], c: 1 },
+            { q: "Al circular por pabellón, ¿cómo se debe pasar frente a una mesa estéril?", a: ["De espaldas", "Corriendo", "Siempre de frente"], c: 2 },
+            { q: "En caso de un pinchazo accidental con aguja usada, lo primero es:", a: ["Terminar la cirugía", "Lavar con abundante agua y avisar", "Ponerse otro guante encima"], c: 1 }
+        ];
+
+        let currentQuestion = 0;
+        let score = 100;
+        let playerName = "";
+
+        function startGame() {
+            const nameInput = document.getElementById('player-name').value;
+            if (!nameInput) return alert("Por favor, ingresa tu nombre");
+            
+            playerName = nameInput;
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('progress-display').innerText = `${currentQuestion + 1}/${questions.length}`;
+            
+            const optionsDiv = document.getElementById('options-container');
+            optionsDiv.innerHTML = '';
+            
+            q.a.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.innerText = opt;
+                btn.className = "w-full text-left p-4 rounded-xl border-2 border-blue-100 hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 text-gray-700 font-medium";
+                btn.onclick = () => checkAnswer(index);
+                optionsDiv.appendChild(btn);
+            });
+            updateEmoji();
+        }
+
+        function checkAnswer(index) {
+            if (index === questions[currentQuestion].c) {
+                score += 10;
+            } else {
+                score -= 10;
+            }
+            
+            document.getElementById('score-display').innerText = score;
+            currentQuestion++;
+
+            if (currentQuestion < questions.length) {
+                showQuestion();
+            } else {
+                showEndScreen();
+            }
+        }
+
+        function updateEmoji() {
+            const emojiEl = document.getElementById('player-emoji');
+            if (score >= 100) emojiEl.innerText = "😊";
+            else if (score >= 80) emojiEl.innerText = "😐";
+            else emojiEl.innerText = "😟";
+        }
+
+        function showEndScreen() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+            
+            const finalMsg = document.getElementById('final-message');
+            if (score >= 80) {
+                finalMsg.innerHTML = `<span class="text-green-600">¡Bien hecho, ${playerName}!</span> Has demostrado gran dominio de la seguridad.`;
+                document.getElementById('final-emoji').innerText = "🏆";
+            } else {
+                finalMsg.innerHTML = `<span class="text-orange-600">Buen intento, ${playerName}.</span> Tu desempeño fue regular. ¡Sigue repasando los protocolos!`;
+                document.getElementById('final-emoji').innerText = "📚";
+            }
+
+            saveScore();
+            displayRanking();
+        }
+
+        function saveScore() {
+            let rankings = JSON.parse(localStorage.getItem('quirofano_ranking')) || [];
+            rankings.push({ name: playerName, points: score });
+            rankings.sort((a, b) => b.points - a.points);
+            rankings = rankings.slice(0, 5); // Guardar solo top 5
+            localStorage.setItem('quirofano_ranking', JSON.stringify(rankings));
+        }
+
+        function displayRanking() {
+            const list = document.getElementById('ranking-list');
+            const rankings = JSON.parse(localStorage.getItem('quirofano_ranking')) || [];
+            list.innerHTML = rankings.map((r, i) => `
+                <li class="flex justify-between py-2 border-b border-gray-100 last:border-0">
+                    <span class="font-bold text-gray-700">${i+1}. ${r.name}</span>
+                    <span class="text-teal-600 font-extrabold">${r.points} pts</span>
+                </li>
+            `).join('') || '<p class="text-center text-gray-400">Aún no hay récords</p>';
+        }
+
+        function restartGame() {
+            currentQuestion = 0;
+            score = 100;
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+            document.getElementById('player-name').value = "";
+        }
+
+        function exitGame() {
+            location.reload();
+        }
+    </script>
+</body>
+</html>
